@@ -1,7 +1,7 @@
 import sqlite3
 
 def main():
-    conn = sqlite3.connect()
+    conn = sqlite3.connect('shop.db')
     cursor = conn.cursor()
     return conn, cursor
 
@@ -31,7 +31,8 @@ def main():
         print("2. Додати клієнта")
         print("3. Замовити продукт")
         print("4. Переглянути замовлення")
-        print("5. Вийти")
+        print("5. Кількість замовлень на кожного клієнта")
+        print("0. Вийти")
 
         choice = input("Оперіть число для дії: ")
 
@@ -61,12 +62,29 @@ def main():
             print("Замовлення розміщено успішно!")
 
         elif choice == '4':
-            cursor.execute('SELECT * FROM orders')
-            orders = cursor.fetchall()
-            for order in orders:
-                print(order)
+            cursor.execute('''
+            SELECT SUM(orders.quantity * products.price) AS total_amount
+            FROM orders
+                INNER JOIN products ON
+                orders.product_id = products.product_id
+            ''')
+            total_quantity = cursor.fetchone()[0]
+            print(f"Cумарна обсяг продажив: {total_quantity}")
 
         elif choice == '5':
+            cursor.execute('''
+            SELECT customers.first_name, customers.last_name, COUNT(orders.order_id)
+            FROM customers
+                INNER JOIN orders ON
+                customers.customer_id = orders.customer_id
+            GROUP BY customers.customer_id, customers.first_name, customers.last_name
+            ''')
+            rows = cursor.fetchall()
+            print(rows)
+            for row in rows:
+                print(f"{row[0]}, {row[1]}, {row[2]}")
+
+        elif choice == '0':
             break
 
         else:
